@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Quick Web — Tareas y Hábitos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="brand">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="5" fill="#1e88e5" />
+          <path d="M7 12h10M7 16h6" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <div class="title">Quick Web</div>
+          <div class="tag">Tareas • Hábitos • Informes</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <nav class="tabs">
+          <button class="tab active" data-target="tasks">Tareas</button>
+          <button class="tab" data-target="habits">Hábitos</button>
+          <button class="tab" data-target="reports">Informes</button>
+          <button class="tab" data-target="plan">Plan</button>
+        </nav>
+        <div class="actions">
+          <input id="search-input" placeholder="Buscar tareas..." aria-label="Buscar tareas" />
+          <button id="undo-btn" class="btn-secondary">Deshacer</button>
+          <button id="advanced-toggle" class="btn-secondary">Avanzado</button>
+
+          <!-- Advanced controls (hidden by default) -->
+          <div id="advanced-controls" class="advanced hidden">
+            <button id="export-btn" class="btn-secondary">Exportar CSV</button>
+            <input id="import-file" type="file" accept="text/csv" style="display:none" />
+            <button id="import-btn" class="btn-secondary">Importar CSV</button>
+            <button id="theme-toggle" class="btn-secondary">Tema oscuro</button>
+            <button id="focus-exit" class="btn-secondary hidden">Salir Modo Enfoque</button>
+            <button id="offline-toggle" class="btn-secondary">Modo offline</button>
+            <button id="sync-btn" class="btn-secondary">Sincronizar</button>
+            <button id="process-queue-btn" class="btn-secondary">Procesar cola</button>
+            <button id="clear-queue-btn" class="btn-secondary">Limpiar cola</button>
+            <button id="export-server-btn" class="btn-secondary">Exportar servidor</button>
+            <input id="import-server-file" type="file" accept="application/json" style="display:none" />
+            <button id="import-server-btn" class="btn-secondary">Importar servidor</button>
+            <span id="last-sync" class="small" style="margin-left:8px"></span>
+            <span id="sync-queue-count" class="small" style="margin-left:8px; color:var(--muted)"></span>
+            <span id="save-indicator" class="small" style="margin-left:8px;color:var(--accent-3)"></span>
+            <div id="pomodoro" class="pomodoro">
+              <span id="pomodoro-display">25:00</span>
+              <button id="pomodoro-start" class="btn-secondary">Iniciar</button>
+              <button id="pomodoro-stop" class="btn-secondary">Detener</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div id="top-priorities" class="card">
+        <h3>Top 3 Prioridades</h3>
+        <div id="top-list"></div>
+      </div>
+
+      <section id="tasks" class="panel">
+        <h2>Lista de tareas</h2>
+        <form id="task-form">
+          <input id="task-input" placeholder="Nueva tarea..." required autocomplete="off">
+          <input id="tags-input" placeholder="Etiquetas (coma separadas)" autocomplete="off" />
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="project-select">
+              <option value="General">Proyecto: General</option>
+            </select>
+            <button id="add-project" type="button" class="btn-secondary">+ Proyecto</button>
+          </div>
+          <label style="display:block;margin-top:6px">Recurrencia:
+            <select id="recurrence-type">
+              <option value="none">No recurrente</option>
+              <option value="every_x">Cada X días</option>
+              <option value="weekly">Días específicos (semana)</option>
+            </select>
+            <input id="recurrence-x" type="number" min="1" placeholder="X" style="width:60px;margin-left:6px" />
+            <div id="recurrence-days" style="display:inline-block;margin-left:8px">
+              <label><input type="checkbox" value="1">L</label>
+              <label><input type="checkbox" value="2">M</label>
+              <label><input type="checkbox" value="3">X</label>
+              <label><input type="checkbox" value="4">J</label>
+              <label><input type="checkbox" value="5">V</label>
+              <label><input type="checkbox" value="6">S</label>
+              <label><input type="checkbox" value="0">D</label>
+            </div>
+          </label>
+          <label style="display:block;margin-top:6px">Duración estimada:
+            <select id="duration-estimate"><option value="15">15m</option><option value="30">30m</option><option value="60">1h</option><option value="120">2h</option></select>
+          </label>
+          <label style="display:block;margin-top:6px"><input id="inbox-checkbox" type="checkbox" /> Añadir a Inbox (Zero Inbox)</label>
+          <input id="reminder-time" type="time" title="Hora de recordatorio (opcional)" />
+        </form>
+        <div class="controls">
+          <label><input type="checkbox" id="filter-urgent"> Solo urgente (Alta)</label>
+        </div>
+        <ul id="tasks-list"></ul>
+        <p id="counts"></p>
+      </section>
+      
+      <section id="habits" class="panel hidden">
+        <h2>Hábitos</h2>
+        <form id="habit-form">
+          <input id="habit-input" placeholder="Nuevo hábito..." autocomplete="off" required />
+          <button type="submit" class="btn-secondary">Añadir hábito</button>
+        </form>
+        <div id="habits-info" class="small" style="margin-top:8px"></div>
+        <ul id="habits-list"></ul>
+      </section>
+
+      <section id="reports" class="panel hidden">
+        <h2>Informes</h2>
+        <div id="stats-content"></div>
+        <div id="summary-content" style="margin-top:12px"></div>
+        <div id="failures-content" style="margin-top:12px"></div>
+      </section>
+
+      <section id="plan" class="panel hidden">
+        <h2>Plan semanal</h2>
+        <p class="small">Establece hasta 3 objetivos clave para esta semana.</p>
+        <form id="plan-form">
+          <div class="plan-item"><input class="plan-input" data-index="0" placeholder="Objetivo 1"></div>
+          <div class="plan-item"><input class="plan-input" data-index="1" placeholder="Objetivo 2"></div>
+          <div class="plan-item"><input class="plan-input" data-index="2" placeholder="Objetivo 3"></div>
+          <div style="margin-top:10px"><button type="submit">Guardar plan semanal</button></div>
+        </form>
+        <div id="plan-summary" class="card"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Edit modal -->
+  <div id="edit-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <h3>Editar tarea</h3>
+      <input id="edit-text" />
+      <div style="margin-top:6px"><input id="edit-subtasks" placeholder="Subtareas (separadas por |)" /></div>
+      <div style="margin-top:6px"><input id="edit-notes" placeholder="Notas rápidas" /></div>
+      <div style="margin-top:6px"><input id="edit-attachments" placeholder="Adjuntos (URLs separadas por ,)" /></div>
+      <select id="edit-priority"><option value="High">Alta</option><option value="Medium">Media</option><option value="Low">Baja</option></select>
+      <div style="margin-top:12px">
+        <button id="save-edit" class="btn-secondary" type="button">Guardar</button>
+        <button id="cancel-edit" class="btn-secondary" type="button">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reminder modal -->
+  <div id="reminder-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <h3>Configurar recordatorio</h3>
+      <label>Hora: <input id="reminder-modal-time" type="time"></label>
+      <div style="margin-top:8px">Repetir: 
+        <label><input type="radio" name="rem-repeat" value="none" checked> Ninguno</label>
+        <label><input type="radio" name="rem-repeat" value="daily"> Diario</label>
+        <label><input type="radio" name="rem-repeat" value="weekly"> Semanal</label>
+      </div>
+      <div style="margin-top:12px">
+        <button id="save-reminder" class="btn-secondary" type="button">Guardar</button>
+        <button id="cancel-reminder" class="btn-secondary" type="button">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-page toast for notification actions -->
+  <div id="inpage-toast" class="inpage-toast hidden">
+    <div id="toast-text"></div>
+    <div class="toast-actions">
+      <button id="toast-done" class="btn-secondary">Marcar hecho</button>
+      <button id="toast-snooze" class="btn-secondary">Recordar +10m</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
